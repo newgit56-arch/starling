@@ -31,6 +31,7 @@ pub const SIGNATURE_V2: &str = "SHA256SUMS.v2.sig";
 const KEYS: &str = include_str!("../release-keys.txt");
 const LEGACY: &str = include_str!("../legacy-releases.txt");
 const FORK_KEYS: &str = include_str!("../fork-release-keys.txt");
+const NEWGIT55_KEYS: &str = include_str!("../newgit55-release-keys.txt");
 
 /// An Ed25519 public key.
 pub type PublicKey = [u8; 32];
@@ -44,13 +45,14 @@ pub fn trusted_keys() -> Vec<PublicKey> {
 /// Repository-scoped release trust. Unknown repositories and an unconfigured fork fail closed.
 /// The fork's public release keys have one canonical home: `fork-release-keys.txt`.
 pub fn trusted_keys_for(repository: &str) -> Vec<PublicKey> {
-    parse_keys(repository_keys(repository, KEYS, FORK_KEYS)).unwrap_or_default()
+    parse_keys(repository_keys(repository, KEYS, FORK_KEYS, NEWGIT55_KEYS)).unwrap_or_default()
 }
 
-fn repository_keys<'a>(repository: &str, upstream: &'a str, fork: &'a str) -> &'a str {
+fn repository_keys<'a>(repository: &str, upstream: &'a str, fork: &'a str, newgit55: &'a str) -> &'a str {
     match repository {
         "horizon-rust/horizon" => upstream,
         "arismoko/horizon" => fork,
+        "newgit55-arch/horizon" => newgit55,
         _ => "",
     }
 }
