@@ -45,7 +45,27 @@ pub fn trusted_keys() -> Vec<PublicKey> {
 /// Repository-scoped release trust. Unknown repositories and an unconfigured fork fail closed.
 /// The fork's public release keys have one canonical home: `fork-release-keys.txt`.
 pub fn trusted_keys_for(repository: &str) -> Vec<PublicKey> {
-    parse_keys(repository_keys(repository, KEYS, FORK_KEYS, NEWGIT55_KEYS)).unwrap_or_default()
+    let extra = std::env::var("HORIZON_SDK_TRUSTED_KEY").ok();
+    trusted_keys_for_with_extra(repository, extra.as_deref())
+}
+
+/// Adds a caller-supplied SDK key only to debug builds. This lets branch-validation
+/// workflows verify the ephemeral key produced by sdk-publish.yml without weakening
+/// release builds or changing the embedded production trust store.
+fn trusted_keys_for_with_extra(repository: &str, extra: Option<&str>) -> Vec<PublicKey> {
+    let mut keys =
+        parse_keys(repository_keys(repository, KEYS, FORK_KEYS, NEWGIT55_KEYS)).unwrap_or_default();
+    #[cfg(debug_assertions)]
+    if let Some(extra) = extra
+        && let Ok(extra_keys) = parse_keys(extra)
+    {
+        keys.extend(extra_keys);
+    }
+    #[cfg(not(debug_assertions))]
+    let _ = extra;
+    keys.sort_unstable();
+    keys.dedup();
+    keys
 }
 
 fn repository_keys<'a>(repository: &str, upstream: &'a str, fork: &'a str, newgit55: &'a str) -> &'a str {
@@ -1019,5 +1039,29 @@ mod tests {
             [("a.zip".into(), hex.clone()), ("b.tar.gz".into(), hex)]
         );
         assert!(parse_sums("nothex  a.zip\n").is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod trusted_key_tests {
+    use super::trusted_keys_for_with_extra;
+    use base64::Engine as _;
+
+    #[test]
+    fn a_debug_build_can_add_an_ephemeral_validation_key() {
+        let ephemeral = [0x5au8; 32];
+        let encoded = base64::engine::general_purpose::STANDARD.encode(ephemeral);
+        let keys = trusted_keys_for_with_extra("newgit55-arch/horizon", Some(&encoded));
+        #[cfg(debug_assertions)]
+        assert!(keys.contains(&ephemeral));
+        #[cfg(not(debug_assertions))]
+        assert!(!keys.contains(&ephemeral));
+    }
+
+    #[test]
+    fn an_invalid_ephemeral_key_does_not_replace_embedded_trust() {
+        let keys = trusted_keys_for_with_extra("newgit55-arch/horizon", Some("not-a-key"));
+        assert!(!keys.is_empty());
     }
 }
