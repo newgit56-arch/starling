@@ -853,7 +853,20 @@ impl Game<'_> {
         }
     }
 
-    pub(super) fn android_dispatch_custom_token(&mut self, name: &str, down: bool) {
+    /// Deliver a touch key through the same mod input path as a window key.
+pub(super) fn android_dispatch_custom_token(&mut self, name: &str, down: bool) {
+    let key = name
+        .strip_prefix("action:")
+        .map(horizon_client::keybinds::KeyBinds::default_of)
+        .unwrap_or(name);
+    let key = horizon_client::keybinds::key_code(key);
+    self.android_dispatch_custom_token_inner(name, down);
+    if let Some(key) = key {
+        self.socket_key_input(key, if down { "down" } else { "up" });
+    }
+}
+
+fn android_dispatch_custom_token_inner(&mut self, name: &str, down: bool) {
         self.last_input = Instant::now();
         self.pad.in_use = true;
         if down && !self.pad_in_menu() && !self.captured && self.focused {
@@ -1208,6 +1221,10 @@ impl Game<'_> {
             }
             return Ok(());
         }
+        // Menu clicks above already travel through a synthetic WindowEvent.
+        // Gameplay and inventory touch clicks need the native mod mapping path.
+        self.mod_mappings_button(button, down);
+
         if !matches!(self.screen, Screen::Inventory | Screen::Creative) {
             if down && !self.captured && self.focused {
                 self.capture(true);
