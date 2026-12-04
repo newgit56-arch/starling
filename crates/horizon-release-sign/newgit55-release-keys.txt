@@ -1,0 +1,4 @@
+# newgit55-arch/horizon release verification keys, base64 Ed25519 public keys only.
+# Add the public key generated for the release environment's RELEASE_SIGNING_KEY.
+# Keep this file empty until that secret is configured; verification intentionally fails closed.
+# Never commit a private key or an ephemeral test key.
