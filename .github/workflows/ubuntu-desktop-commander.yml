@@ -1,0 +1,39 @@
+name: Temporary Ubuntu Desktop Commander
+
+on:
+  push:
+    branches:
+      - starling
+    paths:
+      - .github/workflows/ubuntu-desktop-commander.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starling-ubuntu-desktop-commander
+  cancel-in-progress: true
+
+jobs:
+  desktop-commander:
+    name: Start temporary Ubuntu remote computer
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Start Desktop Commander Remote
+        shell: bash
+        env:
+          CI: "true"
+        run: |
+          set -o pipefail
+          echo "Starting Desktop Commander Remote."
+          echo "Open the one-time verification URL printed below and verify the matching code."
+          echo "Keep this Actions run active; the computer exists only while this job runs."
+          npx --yes @wonderwhy-er/desktop-commander@latest remote 2>&1 | tee "$RUNNER_TEMP/desktop-commander.log"
