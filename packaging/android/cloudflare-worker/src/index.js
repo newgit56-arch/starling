@@ -9,6 +9,35 @@ const randomHex = (n = 16) => {
 const sha256 = async (bytes) => hex(await crypto.subtle.digest("SHA-256", bytes));
 const key = (job) => `job:${job}`;
 const askKey = (ask) => `ask:${ask}`;
+const BLOB_CHUNK_SIZE = 1024 * 1024;
+const blobKey = (prefix, index) => `blob:${prefix}:${index}`;
+async function putBlob(env, prefix, bytes, ttl = 86400) {
+  const count = Math.ceil(bytes.byteLength / BLOB_CHUNK_SIZE);
+  const writes = [];
+  for (let i = 0; i < count; i++) {
+    const start = i * BLOB_CHUNK_SIZE;
+    writes.push(env.JOBS.put(blobKey(prefix, i), bytes.slice(start, Math.min(start + BLOB_CHUNK_SIZE, bytes.byteLength)), { expirationTtl: ttl }));
+  }
+  await Promise.all(writes);
+  return count;
+}
+async function getBlob(env, prefix, count, size) {
+  if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(size) || size < 1) return null;
+  const chunks = await Promise.all(Array.from({ length: count }, (_, i) => env.JOBS.get(blobKey(prefix, i), "arrayBuffer")));
+  if (chunks.some(chunk => chunk === null)) return null;
+  const output = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    const part = new Uint8Array(chunk);
+    output.set(part, offset);
+    offset += part.byteLength;
+  }
+  return offset === size ? output : null;
+}
+async function deleteBlob(env, prefix, count) {
+  if (!Number.isSafeInteger(count) || count < 1) return;
+  await Promise.all(Array.from({ length: count }, (_, i) => env.JOBS.delete(blobKey(prefix, i))));
+}
 const authOK = (request, token) => {
   const got = request.headers.get("authorization") || "";
   return got === `Bearer ${token}` && typeof token === "string" && token.length >= 32;
@@ -52,7 +81,7 @@ export default {
         const ask = randomHex(16);
         const uploadToken = randomHex(32);
         const entry = { job, ask, version, sha256: digest, size: bytes.byteLength, state: "queued", created: Date.now(), uploadToken };
-        await env.BUNDLES.put(`mods/${ask}`, bytes, { httpMetadata: { contentType: "application/octet-stream" } });
+        entry.bundleChunks = await putBlob(env, `mods:${ask}`, bytes);
         await env.JOBS.put(key(job), JSON.stringify(entry), { expirationTtl: 86400 });
         await env.JOBS.put(askKey(ask), JSON.stringify({ job }), { expirationTtl: 86400 });
         try {
@@ -73,9 +102,9 @@ export default {
         const entry = await env.JOBS.get(key(map.job), "json");
         if (!entry) return json({ error: "Not found." }, 404);
         if (request.method === "GET" && parts.length === 3) {
-          const object = await env.BUNDLES.get(`mods/${ask}`);
-          if (!object) return json({ error: "Mod bundle expired." }, 404);
-          return new Response(object.body, { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
+          const bytes = await getBlob(env, `mods:${ask}`, entry.bundleChunks, entry.size);
+          if (!bytes) return json({ error: "Mod bundle expired or incomplete." }, 404);
+          return new Response(bytes, { headers: { "content-type": "application/octet-stream", "content-length": String(entry.size), "cache-control": "no-store" } });
         }
         if (parts.length === 4 && parts[3] === "status" && request.method === "POST") {
           if (!authOK(request, entry.uploadToken)) return json({ error: "Unauthorized." }, 401);
@@ -85,7 +114,7 @@ export default {
           if (status.state === "failed") entry.error = String(status.error || "Build failed.").slice(0, 600);
           if (status.state === "done") {
             if (!Number.isSafeInteger(status.size) || status.size < 1 || !/^[0-9a-f]{64}$/.test(status.sha256)) return json({ error: "Invalid result metadata." }, 400);
-            entry.result = { size: status.size, sha256: status.sha256, build: status.build || {} };
+            entry.result = { size: status.size, sha256: status.sha256, chunks: Math.ceil(status.size / BLOB_CHUNK_SIZE), build: status.build || {} };
           }
           await env.JOBS.put(key(map.job), JSON.stringify(entry), { expirationTtl: 86400 });
           return json({ ok: true });
@@ -95,11 +124,11 @@ export default {
           if (entry.state !== "uploading" || !entry.result) return json({ error: "Status must be marked done first." }, 409);
           const bytes = await request.arrayBuffer();
           if (bytes.byteLength !== entry.result.size || await sha256(bytes) !== entry.result.sha256) return json({ error: "Library integrity check failed." }, 422);
-          await env.BUNDLES.put(`results/${map.job}`, bytes, { httpMetadata: { contentType: "application/octet-stream" } });
+          entry.result.chunks = await putBlob(env, `results:${map.job}`, bytes);
           entry.state = "done";
           entry.uploadToken = "";
           await env.JOBS.put(key(map.job), JSON.stringify(entry), { expirationTtl: 86400 });
-          await env.BUNDLES.delete(`mods/${ask}`);
+          await deleteBlob(env, `mods:${ask}`, entry.bundleChunks);
           return json({ ok: true });
         }
       }
@@ -116,9 +145,9 @@ export default {
         }
         if (parts.length === 4 && parts[3] === "lib" && request.method === "GET") {
           if (entry.state !== "done") return json({ error: "Build is not ready." }, 404);
-          const object = await env.BUNDLES.get(`results/${job}`);
-          if (!object) return json({ error: "Build result expired." }, 404);
-          return new Response(object.body, { headers: { "content-type": "application/octet-stream", "content-length": String(entry.result.size), "cache-control": "no-store" } });
+          const bytes = await getBlob(env, `results:${job}`, entry.result.chunks, entry.result.size);
+          if (!bytes) return json({ error: "Build result expired or incomplete." }, 404);
+          return new Response(bytes, { headers: { "content-type": "application/octet-stream", "content-length": String(entry.result.size), "cache-control": "no-store" } });
         }
       }
       return json({ error: "Not found." }, 404);
