@@ -5,8 +5,7 @@ workers_dev = true
 
 [[kv_namespaces]]
 binding = "JOBS"
-id = "0b22bff361114004853708599287d8f1"
-
+id = "2e146452fb414895a39dc1d9611415f0"
 
 [vars]
 GITHUB_REPO = "newgit56-arch/horizon1"
