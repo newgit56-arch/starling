@@ -1,0 +1,26 @@
+name: Deploy Starling compile Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-native-sdk
+    paths:
+      - packaging/android/cloudflare-worker/**
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          workingDirectory: packaging/android/cloudflare-worker
+          command: deploy
