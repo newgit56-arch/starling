@@ -76,7 +76,8 @@ LIBRARY = "libhorizon_android.so"
 CHUNK = 256 * 1024
 GITHUB_API = os.environ.get("GITHUB_API", "https://api.github.com")
 GITHUB_REPO = os.environ.get("GITHUB_BUILDS_REPO", "starling-client/mod-builds")
-GITHUB_WORKFLOW = "build.yml"
+GITHUB_WORKFLOW = os.environ.get("GITHUB_BUILD_WORKFLOW", "build.yml")
+GITHUB_BUILD_REF = os.environ.get("GITHUB_BUILD_REF", "main")
 PUBLIC_URL = os.environ.get("GATEWAY_PUBLIC_URL", "")
 # Runs at once: the rest wait here, where their place in line can be told. A free organization runs
 # 20 jobs at once in all, its other repositories' CI included.
@@ -730,7 +731,7 @@ def github_round():
                 "POST",
                 f"/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
                 {
-                    "ref": "main",
+                    "ref": GITHUB_BUILD_REF,
                     "inputs": {
                         "ask": entry["ask"],
                         "version": entry["version"],
