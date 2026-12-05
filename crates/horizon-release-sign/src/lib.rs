@@ -565,9 +565,33 @@ mod tests {
             ("newgit55-arch/horizon", &newgit55, &upstream, &fork),
         ] {
             let trusted = keys(repository);
-            assert!(verify(tag, sums.as_bytes(), &signer.sign(tag, sums.as_bytes()), &trusted).is_ok());
-            assert!(verify(tag, sums.as_bytes(), &other_a.sign(tag, sums.as_bytes()), &trusted).is_err());
-            assert!(verify(tag, sums.as_bytes(), &other_b.sign(tag, sums.as_bytes()), &trusted).is_err());
+            assert!(
+                verify(
+                    tag,
+                    sums.as_bytes(),
+                    &signer.sign(tag, sums.as_bytes()),
+                    &trusted
+                )
+                .is_ok()
+            );
+            assert!(
+                verify(
+                    tag,
+                    sums.as_bytes(),
+                    &other_a.sign(tag, sums.as_bytes()),
+                    &trusted
+                )
+                .is_err()
+            );
+            assert!(
+                verify(
+                    tag,
+                    sums.as_bytes(),
+                    &other_b.sign(tag, sums.as_bytes()),
+                    &trusted
+                )
+                .is_err()
+            );
             assert!(
                 verify(
                     "nightly",
