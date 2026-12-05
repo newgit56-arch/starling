@@ -92,7 +92,7 @@ export default {
         }
         if (parts.length === 4 && parts[3] === "lib" && request.method === "PUT") {
           if (!authOK(request, entry.uploadToken)) return json({ error: "Unauthorized." }, 401);
-          if (entry.state !== "done" || !entry.result) return json({ error: "Status must be marked done first." }, 409);
+          if (entry.state !== "uploading" || !entry.result) return json({ error: "Status must be marked done first." }, 409);
           const bytes = await request.arrayBuffer();
           if (bytes.byteLength !== entry.result.size || await sha256(bytes) !== entry.result.sha256) return json({ error: "Library integrity check failed." }, 422);
           await env.BUNDLES.put(`results/${map.job}`, bytes, { httpMetadata: { contentType: "application/octet-stream" } });
