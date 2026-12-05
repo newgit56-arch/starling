@@ -9,7 +9,6 @@
 //! reads it.
 use horizon_mod_package::{
     Manifest, build_data,
-    index::native,
     manifest::MANIFEST,
     sdk::{self, Index},
 };
@@ -189,7 +188,7 @@ pub(crate) fn resolve(base: &Base, text: &str) -> Result<String, String> {
 
 /// The release keys an SDK must be signed with.
 pub(crate) fn keys() -> Vec<PublicKey> {
-    horizon_release_sign::trusted_keys_for(native::PREBUILT_REPO)
+    horizon_release_sign::trusted_keys_for(horizon_addresses::SDK_REPOSITORY)
 }
 
 /// Where SDK releases are read from.
