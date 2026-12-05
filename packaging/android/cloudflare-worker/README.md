@@ -17,7 +17,7 @@ cd packaging/android/cloudflare-worker
 npm exec --yes wrangler -- kv namespace create JOBS
 ```
 
-Copy the KV namespace ID printed by the second command into `wrangler.toml`, replacing `REPLACE_WITH_KV_NAMESPACE_ID`.
+Copy the KV namespace ID printed by that command into `wrangler.toml`, replacing `REPLACE_WITH_KV_NAMESPACE_ID`.
 
 Log in and add the GitHub credential:
 
