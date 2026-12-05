@@ -1,0 +1,22 @@
+name: Cloudflare Worker checks
+on:
+  push:
+    branches:
+      - android-native-sdk
+    paths:
+      - packaging/android/cloudflare-worker/**
+  pull_request:
+    paths:
+      - packaging/android/cloudflare-worker/**
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check Worker JavaScript syntax
+        run: node --check packaging/android/cloudflare-worker/src/index.js
+      - name: Check Wrangler TOML syntax
+        run: python3 -c 'import tomllib; tomllib.load(open("packaging/android/cloudflare-worker/wrangler.toml", "rb"))'
