@@ -74,11 +74,14 @@ pub const HORIZON_MIXINS_SOURCE: &str =
 /// Where the fork releases the prebuilt horizon-mixins tool; a release's tag and file follow.
 pub const MIXINS_TOOL_RELEASES: &str = "https://github.com/arismoko/horizon/releases/download";
 
+/// Repository that publishes the SDK releases and whose signing key verifies them.
+pub const SDK_REPOSITORY: &str = "newgit56-arch/horizon1";
+
 /// Where the fork publishes each game build's mod SDK (`sdk-<build id>`) and the game releases
 /// whose `sdk.json` names their build; a release's tag and file follow. `HORIZON_SDK_BASE`
 /// overrides it.
-pub const SDK_RELEASES: &str = "https://github.com/newgit55-arch/horizon/releases/download";
+pub const SDK_RELEASES: &str = "https://github.com/newgit56-arch/horizon1/releases/download";
 
 /// The fork's newest releases, which `cargo horizon-mod` reads to find the one SDK a short sha names.
 pub const SDK_RELEASE_LIST: &str =
-    "https://api.github.com/repos/newgit55-arch/horizon/releases?per_page=100";
+    "https://api.github.com/repos/newgit56-arch/horizon1/releases?per_page=100";
