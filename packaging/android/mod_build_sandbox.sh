@@ -75,7 +75,9 @@ exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs \
   --bounding-set=-all --inh-caps=-all \
   env -i HOME="$home" USER="$(id -nu "$uid")" PATH=/usr/bin:/bin CARGO_NET_OFFLINE=true PROFILE=fast \
   NATIVE_LIBRARY_ONLY=1 \
-  bash -c '"'"'. "$HOME/.profile"; . "$HOME/.cargo/env"
+  bash -c '"'"'. "$HOME/.profile"
+export PATH="$HOME/.cargo/bin:$PATH"
+if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
 bundles=()
 for mod in "$@"; do bundles+=("$HOME/job/mods/$mod"); done
 exec bash "$HOME/source/packaging/android/native_build.sh" "$HOME/source" "$HOME/job/out" "${bundles[@]}"'"'"' \
