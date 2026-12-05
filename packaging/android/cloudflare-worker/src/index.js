@@ -41,7 +41,7 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/v1/build") {
         const version = url.searchParams.get("version") || "";
-        if (!/^\\d+(\\.\\d+){1,3}$/.test(version)) return json({ error: "Invalid game version." }, 400);
+        if (!/^\d+(\.\d+){1,3}$/.test(version)) return json({ error: "Invalid game version." }, 400);
         if (version !== (env.GAME_VERSION || "0.9.0")) return json({ error: "This version is not configured for GitHub builds." }, 400);
         const bytes = await request.arrayBuffer();
         if (!bytes.byteLength || bytes.byteLength > 32 * 1024 * 1024) return json({ error: "Invalid or oversized mod bundle." }, 413);
