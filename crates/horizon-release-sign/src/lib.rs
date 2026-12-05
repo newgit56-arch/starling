@@ -72,7 +72,7 @@ fn repository_keys<'a>(repository: &str, upstream: &'a str, fork: &'a str, newgi
     match repository {
         "horizon-rust/horizon" => upstream,
         "arismoko/horizon" => fork,
-        "newgit55-arch/horizon" => newgit55,
+        "newgit55-arch/horizon" | "newgit56-arch/horizon1" => newgit55,
         _ => "",
     }
 }
@@ -563,6 +563,7 @@ mod tests {
             ("horizon-rust/horizon", &upstream, &fork, &newgit55),
             ("arismoko/horizon", &fork, &upstream, &newgit55),
             ("newgit55-arch/horizon", &newgit55, &upstream, &fork),
+            ("newgit56-arch/horizon1", &newgit55, &upstream, &fork),
         ] {
             let trusted = keys(repository);
             assert!(
@@ -616,7 +617,12 @@ mod tests {
             trusted_keys_for("newgit55-arch/horizon"),
             parse_keys(NEWGIT55_KEYS).unwrap()
         );
+        assert_eq!(
+            trusted_keys_for("newgit56-arch/horizon1"),
+            parse_keys(NEWGIT55_KEYS).unwrap()
+        );
         assert!(!trusted_keys_for("newgit55-arch/horizon").is_empty());
+        assert!(!trusted_keys_for("newgit56-arch/horizon1").is_empty());
     }
 
     use super::*;
