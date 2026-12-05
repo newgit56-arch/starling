@@ -1363,11 +1363,15 @@ fn compile(version: &str, github: bool, shared: &Mutex<Shared>) -> Result<String
     };
     let for_development = std::env::var("HORIZON_BUILD_SERVER").ok();
     let custom = for_development.is_none().then(custom_server).flatten();
-    // Starling's own service builds in Starling's own repository, also before its answer says so.
-    let own_service = for_development.is_none() && custom.is_none();
     let server = for_development
+        .clone()
         .or_else(|| custom.clone())
         .unwrap_or_else(|| published_server(version));
+    // The Cloudflare Worker returns the finished library directly from /v1/job/<id>/lib.
+    // It does not publish a per-mod GitHub release, so use the service polling path rather than
+    // Starling's older release-store path (which assumes the service will publish one).
+    let serverless_worker = server.contains(".workers.dev");
+    let own_service = for_development.is_none() && custom.is_none() && !serverless_worker;
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(20))
         .timeout_read(Duration::from_secs(40))
