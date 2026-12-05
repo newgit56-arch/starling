@@ -81,7 +81,7 @@ export default {
           if (!authOK(request, entry.uploadToken)) return json({ error: "Unauthorized." }, 401);
           const status = await request.json();
           if (!status || !["building", "done", "failed"].includes(status.state)) return json({ error: "Invalid build status." }, 400);
-          entry.state = status.state;
+          entry.state = status.state === "done" ? "uploading" : status.state;
           if (status.state === "failed") entry.error = String(status.error || "Build failed.").slice(0, 600);
           if (status.state === "done") {
             if (!Number.isSafeInteger(status.size) || status.size < 1 || !/^[0-9a-f]{64}$/.test(status.sha256)) return json({ error: "Invalid result metadata." }, 400);
@@ -111,7 +111,7 @@ export default {
         if (parts.length === 3 && request.method === "GET") {
           if (entry.state === "done") return json({ state: "done", size: entry.result.size, sha256: entry.result.sha256, build: entry.result.build });
           if (entry.state === "failed") return json({ state: "failed", error: entry.error || "Build failed.", settled: false });
-          if (entry.state === "building") return json({ state: "building", seconds: Math.floor((Date.now() - entry.created) / 1000) });
+          if (entry.state === "building" || entry.state === "uploading") return json({ state: "building", seconds: Math.floor((Date.now() - entry.created) / 1000) });
           return json({ state: "queued", ahead: 0 });
         }
         if (parts.length === 4 && parts[3] === "lib" && request.method === "GET") {
