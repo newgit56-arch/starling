@@ -13,3 +13,5 @@ GITHUB_REPO = "newgit56-arch/horizon1"
 GITHUB_WORKFLOW = "build.yml"
 GITHUB_REF = "starling-mod-builds"
 GAME_VERSION = "0.9.0"
+
+# Deployment workflow trigger
