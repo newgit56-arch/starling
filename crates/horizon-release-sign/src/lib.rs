@@ -43,7 +43,7 @@ pub fn trusted_keys() -> Vec<PublicKey> {
 }
 
 /// Repository-scoped release trust. Unknown repositories and an unconfigured fork fail closed.
-/// The fork's public release keys have one canonical home: `fork-release-keys.txt`.
+/// Each fork's public release keys have a repository-specific file.
 pub fn trusted_keys_for(repository: &str) -> Vec<PublicKey> {
     let extra = std::env::var("HORIZON_SDK_TRUSTED_KEY").ok();
     trusted_keys_for_with_extra(repository, extra.as_deref())
@@ -544,39 +544,36 @@ mod tests {
     fn repository_trust_is_isolated_and_unknown_repositories_fail_closed() {
         let (upstream, _) = SigningKey::generate().unwrap();
         let (fork, _) = SigningKey::generate().unwrap();
+        let (newgit55, _) = SigningKey::generate().unwrap();
         let upstream_text = upstream.public_base64();
         let fork_text = fork.public_base64();
-        let keys = |repo| parse_keys(repository_keys(repo, &upstream_text, &fork_text)).unwrap();
+        let newgit55_text = newgit55.public_base64();
+        let keys = |repo| {
+            parse_keys(repository_keys(
+                repo,
+                &upstream_text,
+                &fork_text,
+                &newgit55_text,
+            ))
+            .unwrap()
+        };
         let sums = sums_file(&[("game.tar.gz".into(), "ab".repeat(32))]);
         let tag = "nightly-2026-11-10-abcdef0";
-        for (repository, signer, other) in [
-            ("horizon-rust/horizon", &upstream, &fork),
-            ("arismoko/horizon", &fork, &upstream),
+        for (repository, signer, other_a, other_b) in [
+            ("horizon-rust/horizon", &upstream, &fork, &newgit55),
+            ("arismoko/horizon", &fork, &upstream, &newgit55),
+            ("newgit55-arch/horizon", &newgit55, &upstream, &fork),
         ] {
-            assert!(
-                verify(
-                    tag,
-                    sums.as_bytes(),
-                    &signer.sign(tag, sums.as_bytes()),
-                    &keys(repository)
-                )
-                .is_ok()
-            );
-            assert!(
-                verify(
-                    tag,
-                    sums.as_bytes(),
-                    &other.sign(tag, sums.as_bytes()),
-                    &keys(repository)
-                )
-                .is_err()
-            );
+            let trusted = keys(repository);
+            assert!(verify(tag, sums.as_bytes(), &signer.sign(tag, sums.as_bytes()), &trusted).is_ok());
+            assert!(verify(tag, sums.as_bytes(), &other_a.sign(tag, sums.as_bytes()), &trusted).is_err());
+            assert!(verify(tag, sums.as_bytes(), &other_b.sign(tag, sums.as_bytes()), &trusted).is_err());
             assert!(
                 verify(
                     "nightly",
                     sums.as_bytes(),
                     &signer.sign(tag, sums.as_bytes()),
-                    &keys(repository)
+                    &trusted
                 )
                 .is_err()
             );
@@ -591,6 +588,11 @@ mod tests {
             trusted_keys_for("arismoko/horizon"),
             parse_keys(FORK_KEYS).unwrap()
         );
+        assert_eq!(
+            trusted_keys_for("newgit55-arch/horizon"),
+            parse_keys(NEWGIT55_KEYS).unwrap()
+        );
+        assert!(!trusted_keys_for("newgit55-arch/horizon").is_empty());
     }
 
     use super::*;
