@@ -75,9 +75,9 @@ JOB = re.compile(r"[0-9a-f]{24}")
 LIBRARY = "libhorizon_android.so"
 CHUNK = 256 * 1024
 GITHUB_API = os.environ.get("GITHUB_API", "https://api.github.com")
-GITHUB_REPO = os.environ.get("GITHUB_BUILDS_REPO", "starling-client/mod-builds")
+GITHUB_REPO = os.environ.get("GITHUB_BUILDS_REPO", "newgit56-arch/horizon1")
 GITHUB_WORKFLOW = os.environ.get("GITHUB_BUILD_WORKFLOW", "build.yml")
-GITHUB_BUILD_REF = os.environ.get("GITHUB_BUILD_REF", "main")
+GITHUB_BUILD_REF = os.environ.get("GITHUB_BUILD_REF", "starling-mod-builds")
 PUBLIC_URL = os.environ.get("GATEWAY_PUBLIC_URL", "")
 # Runs at once: the rest wait here, where their place in line can be told. A free organization runs
 # 20 jobs at once in all, its other repositories' CI included.
@@ -88,7 +88,7 @@ GITHUB_PER_ADDRESS = 32
 GITHUB_PER_DAY = int(os.environ.get("GITHUB_BUILDS_PER_DAY", "300"))
 # Versions whose builds go to GitHub's machines however they are asked for: the build machine is
 # never woken for them.
-GITHUB_VERSIONS = {v.strip() for v in os.environ.get("GITHUB_VERSIONS", "").split(",") if v.strip()}
+GITHUB_VERSIONS = {v.strip() for v in os.environ.get("GITHUB_VERSIONS", "0.9.0").split(",") if v.strip()}
 # Asked for a version GitHub doesn't build, with no build machine left.
 NO_MACHINE = (
     "This version of Starling can't compile native mods anymore: update Starling, then compile again."
