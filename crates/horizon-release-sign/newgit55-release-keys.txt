@@ -1,4 +1,2 @@
 # newgit55-arch/horizon release verification keys, base64 Ed25519 public keys only.
-# Public key for RELEASE_SIGNING_KEY in the release environment.
-U02ISB9HZZov4PYgHDp8KTcnfaYWRbLBf9Q+JQJhh1c=
-U02ISB9HZZov4PYgHDp8KTcnfaYWRbLBf9Q+JQJhh1c=
+# Add the public key derived from the actual RELEASE_SIGNING_KEY before publishing production SDK releases.
