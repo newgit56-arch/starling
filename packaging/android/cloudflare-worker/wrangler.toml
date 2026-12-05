@@ -1,0 +1,18 @@
+name = "starling-mod-build"
+main = "src/index.js"
+compatibility_date = "2026-12-05"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "JOBS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "BUNDLES"
+bucket_name = "starling-mod-build-bundles"
+
+[vars]
+GITHUB_REPO = "newgit56-arch/horizon1"
+GITHUB_WORKFLOW = "build.yml"
+GITHUB_REF = "starling-mod-builds"
+GAME_VERSION = "0.9.0"
